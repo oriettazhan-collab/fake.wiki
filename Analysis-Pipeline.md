@@ -4,3 +4,5 @@
 ### Load module
 ```bash
 module load canu
+
+Run assembly
