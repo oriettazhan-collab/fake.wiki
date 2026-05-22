@@ -65,6 +65,7 @@ prokka --outdir prokka_annotation --prefix E745 --force E745.contigs.fasta
 
 - `E745.gff`
 
+Prokka successfully annotated the E745 genome, identifying 3118 protein-coding genes and 70 tRNAs, providing a reliable reference for subsequent RNA-seq and Tn-seq analyses.
 ---
 
 ## 4. Synteny & Comparison (MUMmerplot)
