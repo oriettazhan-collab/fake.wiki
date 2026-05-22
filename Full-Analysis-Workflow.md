@@ -212,61 +212,392 @@ awk 'BEGIN{OFS="\t"; print "Gene_ID","BHI1","BHI2","BHI3","Serum1","Serum2","Ser
 ### Run in RStudio
 
 ```r
+##############################
+# 第1步：安装必须的包（仅第一次需要）
+##############################
+
+if (!require("BiocManager")) install.packages("BiocManager")
+
+BiocManager::install("DESeq2", update = FALSE)
+
+install.packages("ggplot2")
+install.packages("ggrepel")
+install.packages("dplyr")
+install.packages("stringr")
+
+##############################
+# 第2步：加载包
+##############################
+
 library(DESeq2)
 library(ggplot2)
+library(ggrepel)
+library(dplyr)
+library(stringr)
+
+##############################
+# 第3步：设置工作路径
+##############################
+
+setwd("C:/Users/orietta.zhan/Desktop/G A")
+
+##############################
+# 第4步：读取计数矩阵
+##############################
 
 count_data <- read.table(
   "final_count_matrix_for_R.txt",
-  header=TRUE,
-  row.names=1,
-  sep="\t"
+  header = TRUE,
+  row.names = 1,
+  sep = "\t"
 )
 
+##############################
+# 第5步：定义样本信息
+##############################
+
 sample_info <- data.frame(
-  condition = factor(c("BHI","BHI","BHI","Serum","Serum","Serum"))
+  condition = factor(c(
+    "BHI",
+    "BHI",
+    "BHI",
+    "Serum",
+    "Serum",
+    "Serum"
+  ))
 )
 
 rownames(sample_info) <- colnames(count_data)
 
+##############################
+# 第6步：DESeq2 分析
+##############################
+
 dds <- DESeqDataSetFromMatrix(
-  countData=round(count_data),
-  colData=sample_info,
-  design=~condition
+  countData = round(count_data),
+  colData = sample_info,
+  design = ~ condition
 )
 
 dds <- DESeq(dds)
 
-res <- results(dds, contrast=c("condition","Serum","BHI"))
+res <- results(
+  dds,
+  contrast = c("condition", "Serum", "BHI")
+)
+
+##############################
+# 第7步：输出全部结果
+##############################
 
 write.table(
   res,
   "DESeq2_all_genes.txt",
-  sep="\t",
-  quote=FALSE,
-  row.names=TRUE
+  sep = "\t",
+  quote = FALSE,
+  row.names = TRUE
 )
 
-# PCA plot
+##############################
+# 第8步：PCA 图
+##############################
+
 pca_data <- rlog(dds)
 
-pdf("PCA_plot.pdf", width=7, height=5)
-plotPCA(pca_data, intgroup="condition") + theme_bw()
-dev.off()
-
-# Volcano plot
-pdf("Volcano_plot.pdf", width=7, height=5)
-
-plot(
-  res$log2FoldChange,
-  -log10(res$padj),
-  pch=20,
-  col="darkblue",
-  main="Volcano Plot",
-  xlab="log2FC",
-  ylab="-log10(adj.p)"
+pdf(
+  "PCA_plot.pdf",
+  width = 7,
+  height = 5
 )
 
+plotPCA(
+  pca_data,
+  intgroup = "condition"
+) +
+  theme_bw() +
+  ggtitle("PCA: BHI vs Serum")
+
 dev.off()
+
+##############################
+# 第9步：读取 GFF 注释
+##############################
+
+gff <- readLines("E745_clean.gff")
+
+# 去掉注释行
+gff <- gff[!grepl("^#", gff)]
+
+# 只保留 CDS
+gff_cds <- gff[grepl("\tCDS\t", gff)]
+
+##############################
+# 提取 gene ID
+##############################
+
+extract_id <- function(x) {
+  
+  id <- str_match(
+    x,
+    "ID=([^;]+)"
+  )[,2]
+  
+  return(id)
+}
+
+##############################
+# 提取 gene symbol
+##############################
+
+extract_gene <- function(x) {
+  
+  gene <- str_match(
+    x,
+    "gene=([^;]+)"
+  )[,2]
+  
+  return(gene)
+}
+
+##############################
+# 提取 product
+##############################
+
+extract_product <- function(x) {
+  
+  product <- str_match(
+    x,
+    "product=([^;]+)"
+  )[,2]
+  
+  return(product)
+}
+
+##############################
+# 构建 annotation 表
+##############################
+
+annotation_df <- data.frame(
+  gene_id = sapply(gff_cds, extract_id),
+  gene_name = sapply(gff_cds, extract_gene),
+  product = sapply(gff_cds, extract_product),
+  stringsAsFactors = FALSE
+)
+
+annotation_df <- annotation_df %>%
+  distinct(gene_id, .keep_all = TRUE)
+
+##############################
+# 第10步：整理 DESeq2 结果
+##############################
+
+res_df <- as.data.frame(res)
+
+res_df$gene_id <- rownames(res_df)
+
+# 合并 annotation
+res_df <- merge(
+  res_df,
+  annotation_df,
+  by = "gene_id",
+  all.x = TRUE
+)
+
+##############################
+# 没 gene name 时使用 locus tag
+##############################
+
+res_df$label <- ifelse(
+  is.na(res_df$gene_name) |
+    res_df$gene_name == "",
+  res_df$gene_id,
+  res_df$gene_name
+)
+
+##############################
+# 去掉 NA
+##############################
+
+res_df <- na.omit(res_df)
+
+##############################
+# 第11步：定义上下调
+##############################
+
+res_df$status <- "Not significant"
+
+res_df$status[
+  res_df$log2FoldChange > 1 &
+    res_df$padj < 0.05
+] <- "Upregulated"
+
+res_df$status[
+  res_df$log2FoldChange < -1 &
+    res_df$padj < 0.05
+] <- "Downregulated"
+
+##############################
+# 第12步：只挑两边极端基因
+##############################
+
+# 左边极端基因
+left_genes <- res_df %>%
+  filter(
+    log2FoldChange <= -3,
+    padj < 0.05
+  ) %>%
+  arrange(log2FoldChange) %>%
+  head(20)
+
+# 右边极端基因
+right_genes <- res_df %>%
+  filter(
+    log2FoldChange >= 5,
+    padj < 0.05
+  ) %>%
+  arrange(desc(log2FoldChange)) %>%
+  head(20)
+
+# 合并
+label_genes <- rbind(
+  left_genes,
+  right_genes
+)
+
+##############################
+# 输出标注基因列表
+##############################
+
+write.table(
+  label_genes,
+  "Extreme_volcano_genes.txt",
+  sep = "\t",
+  quote = FALSE,
+  row.names = FALSE
+)
+
+##############################
+# 第13步：绘制论文风格火山图
+##############################
+
+pdf(
+  "Volcano_plot_publication.pdf",
+  width = 10,
+  height = 8
+)
+
+ggplot(
+  res_df,
+  aes(
+    x = log2FoldChange,
+    y = -log10(padj),
+    color = status
+  )
+) +
+  
+  ##############################
+# 点
+##############################
+
+geom_point(
+  size = 2,
+  alpha = 0.7
+) +
+  
+  ##############################
+# 颜色
+##############################
+
+scale_color_manual(
+  values = c(
+    "Upregulated" = "red",
+    "Downregulated" = "blue",
+    "Not significant" = "gray70"
+  )
+) +
+  
+  ##############################
+# 阈值线
+##############################
+
+geom_vline(
+  xintercept = c(-1, 1),
+  linetype = "dashed",
+  color = "black"
+) +
+  
+  geom_hline(
+    yintercept = -log10(0.05),
+    linetype = "dashed",
+    color = "black"
+  ) +
+  
+  ##############################
+# 只标注两边 extreme genes
+##############################
+
+geom_text_repel(
+  data = label_genes,
+  aes(label = label),
+  
+  size = 4,
+  
+  box.padding = 0.5,
+  point.padding = 0.4,
+  
+  segment.color = "black",
+  
+  max.overlaps = 100
+) +
+  
+  ##############################
+# 标题
+##############################
+
+ggtitle(
+  "Volcano Plot: Serum vs BHI"
+) +
+  
+  ##############################
+# 坐标轴
+##############################
+
+xlab("log2(Fold Change)") +
+  
+  ylab("-log10(Adjusted p-value)") +
+  
+  ##############################
+# 美化
+##############################
+
+theme_bw(base_size = 15) +
+  
+  theme(
+    plot.title = element_text(
+      hjust = 0.5,
+      face = "bold"
+    ),
+    
+    legend.title = element_blank(),
+    
+    panel.grid.minor = element_blank()
+  )
+
+dev.off()
+
+##############################
+# 第14步：完成
+##############################
+
+cat("====================================\n")
+cat("✅ 全部分析完成！\n")
+cat("====================================\n")
+cat("输出文件：\n")
+cat("1. PCA_plot.pdf\n")
+cat("2. Volcano_plot_publication.pdf\n")
+cat("3. DESeq2_all_genes.txt\n")
+cat("4. Extreme_volcano_genes.txt\n")
+cat("====================================\n")
 ```
 
 ### Output
