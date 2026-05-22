@@ -98,6 +98,8 @@ mummerplot --png --prefix=e745_vs_ef --layout e745_vs_ef.delta
 
 The left self-alignment plot’s clean purple diagonal confirms the E745 genome assembly is structurally sound and highly contiguous.
 The right synteny plot shows large inversions and rearrangements compared to the reference strain.
+
+
 ---
 
 ## 5. RNA-seq Mapping (HISAT2)
