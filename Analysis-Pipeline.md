@@ -263,6 +263,9 @@ dev.off()
 - `PCA_plot.pdf`
 - `Volcano_plot.pdf`
 - `DESeq2_all_genes.txt`
+---
+<img width="817" height="585" alt="volcano" src="https://github.com/user-attachments/assets/a8425180-a503-41d1-9efb-64cc56a313c5" />
+<img width="833" height="240" alt="pca" src="https://github.com/user-attachments/assets/54cc7e55-a023-4586-8135-926f5cdcb6e4" />
 
 ---
 
