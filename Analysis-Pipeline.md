@@ -1,8 +1,342 @@
 # Analysis Pipeline
 
 ## 1. Genome Assembly (Canu + PacBio)
+
 ### Load module
+
 ```bash
 module load canu
+```
 
-Run assembly
+### Run assembly
+
+```bash
+canu \
+-p E745 \
+-d assembly_output \
+genomeSize=3.0m \
+-pacbio ../raw_data/PacBio/*.fastq.gz \
+useGrid=false maxThreads=4 \
+bamOutput=false
+```
+
+### Assembly statistics
+
+- Contigs: 9
+- Total length: 3.14 Mb
+- Longest contig: 2,763,566 bp
+- N50: 2,763,566 bp
+- L50: 1
+- GC content: 37.79%
+
+---
+
+## 2. Assembly Quality Control (QUAST)
+
+```bash
+module load QUAST/5.3.0-gfbf-2024a
+quast -o quast_result E745.contigs.fasta
+```
+
+### Output
+
+- `quast_result/report.txt`
+
+### Result
+
+- Excellent completeness, continuity, and quality.
+
+---
+
+## 3. Genome Annotation (Prokka)
+
+```bash
+module load prokka
+prokka --outdir prokka_annotation --prefix E745 --force E745.contigs.fasta
+```
+
+### Annotation summary
+
+- CDS: 3118
+- tRNA: 70
+- tmRNA: 1
+
+### Key output
+
+- `E745.gff`
+
+---
+
+## 4. Synteny & Comparison (MUMmerplot)
+
+### Self-alignment
+
+```bash
+module load MUMmer/4.0.1-GCCcore-13.3.0
+
+nucmer --prefix=e745_self E745.contigs.fasta E745.contigs.fasta
+
+mummerplot --png --prefix=e745_self --layout e745_self.delta
+```
+
+### Compare with *E. faecium* reference
+
+```bash
+wget -O e_faecium.fna "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=CP003351.1&rettype=fasta&retmode=text"
+
+nucmer --prefix=e745_vs_ef e_faecium.fna E745.contigs.fasta
+
+mummerplot --png --prefix=e745_vs_ef --layout e745_vs_ef.delta
+```
+
+---
+
+## 5. RNA-seq Mapping (HISAT2)
+
+### Build index
+
+```bash
+hisat2-build E745.contigs.fasta E745_index
+```
+
+### Map BHI samples
+
+```bash
+# BHI rep1
+hisat2 -p 4 -x E745_index \
+-1 ../raw_data/RNA-Seq_BH/trimmed/trim_paired_ERR1797972_pass_1.fastq.gz \
+-2 ../raw_data/RNA-Seq_BH/trimmed/trim_paired_ERR1797972_pass_2.fastq.gz | \
+samtools sort -@4 -o BHI_rep1.bam
+
+# BHI rep2
+hisat2 -p 4 -x E745_index \
+-1 ../raw_data/RNA-Seq_BH/trimmed/trim_paired_ERR1797973_pass_1.fastq.gz \
+-2 ../raw_data/RNA-Seq_BH/trimmed/trim_paired_ERR1797973_pass_2.fastq.gz | \
+samtools sort -@4 -o BHI_rep2.bam
+
+# BHI rep3
+hisat2 -p 4 -x E745_index \
+-1 ../raw_data/RNA-Seq_BH/trimmed/trim_paired_ERR1797974_pass_1.fastq.gz \
+-2 ../raw_data/RNA-Seq_BH/trimmed/trim_paired_ERR1797974_pass_2.fastq.gz | \
+samtools sort -@4 -o BHI_rep3.bam
+```
+
+### Map Serum samples
+
+```bash
+# Serum rep1
+hisat2 -p 4 -x E745_index \
+-1 ../raw_data/RNA-Seq_Serum/trimmed/trim_paired_ERR1797969_pass_1.fastq.gz \
+-2 ../raw_data/RNA-Seq_Serum/trimmed/trim_paired_ERR1797969_pass_2.fastq.gz | \
+samtools sort -@4 -o Serum_rep1.bam
+
+# Serum rep2
+hisat2 -p 4 -x E745_index \
+-1 ../raw_data/RNA-Seq_Serum/trimmed/trim_paired_ERR1797970_pass_1.fastq.gz \
+-2 ../raw_data/RNA-Seq_Serum/trimmed/trim_paired_ERR1797970_pass_2.fastq.gz | \
+samtools sort -@4 -o Serum_rep2.bam
+
+# Serum rep3
+hisat2 -p 4 -x E745_index \
+-1 ../raw_data/RNA-Seq_Serum/trimmed/trim_paired_ERR1797971_pass_1.fastq.gz \
+-2 ../raw_data/RNA-Seq_Serum/trimmed/trim_paired_ERR1797971_pass_2.fastq.gz | \
+samtools sort -@4 -o Serum_rep3.bam
+```
+
+### Index BAM files
+
+```bash
+samtools index BHI_rep1.bam
+samtools index BHI_rep2.bam
+samtools index BHI_rep3.bam
+
+samtools index Serum_rep1.bam
+samtools index Serum_rep2.bam
+samtools index Serum_rep3.bam
+```
+
+### Alignment rates
+
+- BHI: 94.82%, 95.96%, 95.58%
+- Serum: 95.96%, 95.58%, 93.92%
+
+### Result
+
+- All alignment rates >93%, indicating excellent mapping quality.
+
+---
+
+## 6. Read Counting (htseq-count)
+
+```bash
+htseq-count -f bam -r pos -t CDS -i ID BHI_rep1.bam prokka_annotation/E745.gff > count_BHI_rep1.txt
+
+htseq-count -f bam -r pos -t CDS -i ID BHI_rep2.bam prokka_annotation/E745.gff > count_BHI_rep2.txt
+
+htseq-count -f bam -r pos -t CDS -i ID BHI_rep3.bam prokka_annotation/E745.gff > count_BHI_rep3.txt
+
+htseq-count -f bam -r pos -t CDS -i ID Serum_rep1.bam prokka_annotation/E745.gff > count_Serum_rep1.txt
+
+htseq-count -f bam -r pos -t CDS -i ID Serum_rep2.bam prokka_annotation/E745.gff > count_Serum_rep2.txt
+
+htseq-count -f bam -r pos -t CDS -i ID Serum_rep3.bam prokka_annotation/E745.gff > count_Serum_rep3.txt
+```
+
+### Build count matrix
+
+```bash
+paste count_BHI_rep1.txt count_BHI_rep2.txt count_BHI_rep3.txt \
+count_Serum_rep1.txt count_Serum_rep2.txt count_Serum_rep3.txt | \
+awk 'BEGIN{OFS="\t"; print "Gene_ID","BHI1","BHI2","BHI3","Serum1","Serum2","Serum3"} \
+{print $1,$2,$4,$6,$8,$10,$12}' > final_count_matrix_for_R.txt
+```
+
+---
+
+## 7. Differential Expression (DESeq2)
+
+### Run in RStudio
+
+```r
+library(DESeq2)
+library(ggplot2)
+
+count_data <- read.table(
+  "final_count_matrix_for_R.txt",
+  header=TRUE,
+  row.names=1,
+  sep="\t"
+)
+
+sample_info <- data.frame(
+  condition = factor(c("BHI","BHI","BHI","Serum","Serum","Serum"))
+)
+
+rownames(sample_info) <- colnames(count_data)
+
+dds <- DESeqDataSetFromMatrix(
+  countData=round(count_data),
+  colData=sample_info,
+  design=~condition
+)
+
+dds <- DESeq(dds)
+
+res <- results(dds, contrast=c("condition","Serum","BHI"))
+
+write.table(
+  res,
+  "DESeq2_all_genes.txt",
+  sep="\t",
+  quote=FALSE,
+  row.names=TRUE
+)
+
+# PCA plot
+pca_data <- rlog(dds)
+
+pdf("PCA_plot.pdf", width=7, height=5)
+plotPCA(pca_data, intgroup="condition") + theme_bw()
+dev.off()
+
+# Volcano plot
+pdf("Volcano_plot.pdf", width=7, height=5)
+
+plot(
+  res$log2FoldChange,
+  -log10(res$padj),
+  pch=20,
+  col="darkblue",
+  main="Volcano Plot",
+  xlab="log2FC",
+  ylab="-log10(adj.p)"
+)
+
+dev.off()
+```
+
+### Output
+
+- `PCA_plot.pdf`
+- `Volcano_plot.pdf`
+- `DESeq2_all_genes.txt`
+
+---
+
+## 8. Tn-seq Analysis (Essential Genes)
+
+### Load required modules
+
+```bash
+module load Bowtie2/2.5.4
+module load SAMtools/1.22
+module load BEDTools/2.31.1
+```
+
+### Build index
+
+```bash
+bowtie2-build E745.contigs.fasta E745_index_tn
+```
+
+### Align all Tn-seq samples
+
+```bash
+# BHI
+bowtie2 -p 4 -x E745_index_tn \
+-U ../raw_data/Tn-Seq_BHI/*.fastq.gz | \
+samtools sort -@4 -o Tn_BHI.bam
+
+samtools index Tn_BHI.bam
+
+# Serum
+bowtie2 -p 4 -x E745_index_tn \
+-U ../raw_data/Tn-Seq_Serum/*.fastq.gz | \
+samtools sort -@4 -o Tn_Serum.bam
+
+samtools index Tn_Serum.bam
+
+# HSerum
+bowtie2 -p 4 -x E745_index_tn \
+-U ../raw_data/Tn-Seq_HSerum/*.fastq.gz | \
+samtools sort -@4 -o Tn_HSerum.bam
+
+samtools index Tn_HSerum.bam
+```
+
+### Alignment rates
+
+- BHI: 1.01%
+- Serum: 1.07%
+- HSerum: 1.28%
+
+### Note
+
+- Low alignment rates are expected for Tn-seq because reads are short and transposon-derived.
+
+### Count insertion sites
+
+```bash
+cat E745.contigs.fasta | \
+awk '/^>/ {if (seq!="") {print seq; seq=""}; print; next} {seq=seq$0} END {print seq}' | \
+grep -v "^>" | tr -d "\n" | \
+grep -a -bo "TA" | \
+awk '{print $1"\t"$1+2}' > all_TA_sites.bed
+
+coverageBed -a all_TA_sites.bed -b Tn_BHI.bam | \
+awk '{print $1":"$2"-"$3"\t"$5}' > Tn_BHI_insert.txt
+
+coverageBed -a all_TA_sites.bed -b Tn_Serum.bam | \
+awk '{print $1":"$2"-"$3"\t"$5}' > Tn_Serum_insert.txt
+
+coverageBed -a all_TA_sites.bed -b Tn_HSerum.bam | \
+awk '{print $1":"$2"-"$3"\t"$5}' > Tn_HSerum_insert.txt
+```
+
+### Build final count matrix
+
+```bash
+paste Tn_BHI_insert.txt Tn_Serum_insert.txt Tn_HSerum_insert.txt | \
+awk 'BEGIN{print "TA_site\tBHI\tSerum\tHSerum"} \
+{print $1"\t"$2"\t"$4"\t"$6}' > TN_SEQ_FINAL_MATRIX.txt
+```
