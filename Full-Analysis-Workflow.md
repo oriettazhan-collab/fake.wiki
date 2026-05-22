@@ -365,6 +365,7 @@ paste Tn_BHI_insert.txt Tn_Serum_insert.txt Tn_HSerum_insert.txt | \
 awk 'BEGIN{print "TA_site\tBHI\tSerum\tHSerum"} \
 {print $1"\t"$2"\t"$4"\t"$6}' > TN_SEQ_FINAL_MATRIX.txt
 ```
-The majority of zeros indicate essential genes (no viable insertions in serum), while rare counts of 1–2 mark non-essential loci where insertions were tolerated.Both this matrix and the RNA-seq count matrix are available as supplementary files uploaded alongside the README in the GitHub repository.
+The majority of zeros indicate essential genes (no viable insertions in serum), while rare counts of 1–2 mark non-essential loci where insertions were tolerated.
+Both this matrix and the RNA-seq count matrix are available as supplementary files uploaded alongside the README in the GitHub repository.
 
 ---
