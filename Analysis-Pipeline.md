@@ -88,7 +88,11 @@ nucmer --prefix=e745_vs_ef e_faecium.fna E745.contigs.fasta
 
 mummerplot --png --prefix=e745_vs_ef --layout e745_vs_ef.delta
 ```
-
+![E745 vs E. faecium Synten
+<img width="800" height="800" alt="e745_self" src="https://github.com/user-attachme
+<img width="800" height="800" alt="e745_vs_ef" src="https://github.com/user-attachments/assets/7454b233-0c70-4457-9cfa-2ab308689d51" />
+nts/assets/b7efba32-1a6a-4faf-a274-74c9fc733b67" />
+y Plot](url)
 ---
 
 ## 5. RNA-seq Mapping (HISAT2)
