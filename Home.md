@@ -43,3 +43,7 @@ FastQC, Trimmomatic, Canu, SPAdes, QUAST, BUSCO, Prokka, BWA, SAMtools, HTSeq, D
 - Use soft links for large raw data on UPPMAX to avoid duplication
 - Repository structure: `raw_data/ → trimmed_data/ → code/ → analyses/ → results/`
 - All analysis scripts and small results are committed to GitHub
+
+
+The link to turn:
+https://github.com/oriettazhan-collab/fake/wiki/Analysis-Pipeline
