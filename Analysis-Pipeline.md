@@ -266,6 +266,9 @@ dev.off()
 ---
 <img width="800" height="220" alt="pca" src="https://github.com/user-attachments/assets/54cc7e55-a023-4586-8135-926f5cdcb6e4" />
 
+There is a large difference in gene expression between the BHI and serum groups, with a clear separation of samples.
+
+
 <img width="800" height="615" alt="volcano" src="https://github.com/user-attachments/assets/1c166d57-32b1-4a27-8a73-d5eae0f03bac" />
 
 Red points are genes significantly upregulated in serum, including the pur operon (purD, purH, purL, purC, purQ, purM), pyrimidine synthesis genes (pyrK_2, pyrF, pyrD), and PTS sugar transporters (manY_2, manZ_3, ptsL).
