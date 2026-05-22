@@ -29,6 +29,8 @@ bamOutput=false
 - L50: 1
 - GC content: 37.79%
 
+The Canu assembly produced a highly contiguous E745 genome, with a total length of 3.14 Mb and an N50 of 2.76 Mb, indicating the main contig nearly covers the entire genome.
+
 ---
 
 ## 2. Assembly Quality Control (QUAST)
