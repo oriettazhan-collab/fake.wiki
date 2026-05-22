@@ -1,4 +1,4 @@
-Welcome to the fake wiki!
+Welcome to my Genome analysis program wiki!
 
 # Project Plan: Paper 1 - Enterococcus faecium E745 Genome Analysis
 
