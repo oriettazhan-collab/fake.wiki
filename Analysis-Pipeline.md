@@ -268,6 +268,10 @@ dev.off()
 
 <img width="800" height="615" alt="volcano" src="https://github.com/user-attachments/assets/1c166d57-32b1-4a27-8a73-d5eae0f03bac" />
 
+Red points are genes significantly upregulated in serum, including the pur operon (purD, purH, purL, purC, purQ, purM), pyrimidine synthesis genes (pyrK_2, pyrF, pyrD), and PTS sugar transporters (manY_2, manZ_3, ptsL).
+
+This volcano plot confirms that E. faecium E745 strongly upregulates nucleotide biosynthesis (purine/pyrimidine) and sugar transport (PTS system) genes to survive and grow in human serum, which matches the key findings from Zhang et al. (2017).
+
 ---
 
 ## 8. Tn-seq Analysis (Essential Genes)
