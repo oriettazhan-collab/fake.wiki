@@ -89,8 +89,8 @@ nucmer --prefix=e745_vs_ef e_faecium.fna E745.contigs.fasta
 mummerplot --png --prefix=e745_vs_ef --layout e745_vs_ef.delta
 ```
 ---
-<img width="800" height="800" alt="e745_self" src="https://github.com/user-attachments/assets/b603dc26-a097-425e-8cff-6b9529f2209c" />
-<img width="800" height="800" alt="e745_vs_ef" src="https://github.com/user-attachments/assets/4f9ab563-c45e-4aa2-8510-4d864ddfd215" />
+<img width="400" height="400" alt="e745_self" src="https://github.com/user-attachments/assets/b603dc26-a097-425e-8cff-6b9529f2209c" />
+<img width="400" height="400" alt="e745_vs_ef" src="https://github.com/user-attachments/assets/4f9ab563-c45e-4aa2-8510-4d864ddfd215" />
 
 ---
 
