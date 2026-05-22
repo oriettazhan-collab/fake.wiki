@@ -97,6 +97,7 @@ mummerplot --png --prefix=e745_vs_ef --layout e745_vs_ef.delta
 <img width="400" height="400" alt="e745_vs_ef" src="https://github.com/user-attachments/assets/4f9ab563-c45e-4aa2-8510-4d864ddfd215" />
 
 The left self-alignment plot’s clean purple diagonal confirms the E745 genome assembly is structurally sound and highly contiguous.
+
 The right synteny plot shows large inversions and rearrangements compared to the reference strain.
 
 
