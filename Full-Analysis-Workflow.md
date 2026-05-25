@@ -4,11 +4,14 @@
 ## 0. Reads Quality Control & Trimming
 
 ### 0.1 FastQC before trimming
+```bash
 module load FastQC/0.11.9-Java-11
 fastqc ../raw_data/RNA-Seq_BH/*.fastq.gz -o qc_raw/
 fastqc ../raw_data/RNA-Seq_Serum/*.fastq.gz -o qc_raw/
+```
 
 ### 0.2 Trimming with Trimmomatic
+```bash
 module load Trimmomatic/0.39-Java-11
 trimmomatic PE \
 -raw read1 \
@@ -18,9 +21,12 @@ trimmed_unpaired_1.fastq.gz \
 trimmed_paired_2.fastq.gz \
 trimmed_unpaired_2.fastq.gz \
 LEADING:20 TRAILING:20 SLIDINGWINDOW:4:20 MINLEN:50
+```
 
 ### 0.3 FastQC after trimming
+```bash
 fastqc ../trimmed/*.fastq.gz -o qc_trimmed/
+```
 
 ### 0.4 Quality summary
 - Before trimming: low-quality tails and adapter contamination existed.
