@@ -5,34 +5,66 @@
 
 ### 0.1 FastQC before trimming
 ```bash
-module load FastQC/0.11.9-Java-11
+module load FastQC/0.12.1-Java-17
+module load fastp
 fastqc ../raw_data/RNA-Seq_BH/*.fastq.gz -o qc_raw/
 fastqc ../raw_data/RNA-Seq_Serum/*.fastq.gz -o qc_raw/
 ```
 
-### 0.2 Trimming with Trimmomatic
+### 0.2 Directory Setup
 ```bash
-module load Trimmomatic/0.39-Java-11
-trimmomatic PE \
--raw read1 \
--raw read2 \
-trimmed_paired_1.fastq.gz \
-trimmed_unpaired_1.fastq.gz \
-trimmed_paired_2.fastq.gz \
-trimmed_unpaired_2.fastq.gz \
-LEADING:20 TRAILING:20 SLIDINGWINDOW:4:20 MINLEN:50
+# Navigate to project directory
+cd /home/zhanji/genome_analyses
+
+# Create output directories
+mkdir -p qc_raw
+mkdir -p trimmed_reads
+mkdir -p qc_trimmed
 ```
 
-### 0.3 FastQC after trimming
+### 0.3 Quality Control Before Trimming
 ```bash
-fastqc ../trimmed/*.fastq.gz -o qc_trimmed/
+fastqc raw_data/RNA-Seq_BH/raw/*.fastq.gz -o qc_raw/
+```
+Output directory: qc_raw/
+
+### 0.4 Read Trimming with fastp
+```bash
+for f1 in raw_data/RNA-Seq_BH/raw/*_1.fastq.gz; do
+    f2=${f1/_1.fastq.gz/_2.fastq.gz}
+    base=$(basename $f1 _1.fastq.gz)
+    fastp -i $f1 -I $f2 \
+    -o trimmed_reads/${base}_1_trim.fastq.gz \
+    -O trimmed_reads/${base}_2_trim.fastq.gz \
+    --qualified_quality_phred 20 \
+    --length_required 50
+done
 ```
 
-### 0.4 Quality summary
-- Before trimming: low-quality tails and adapter contamination existed.
-- After trimming: all sequences passed QC, with high quality scores (Q≥20).
-- This step ensures clean data for subsequent mapping and analysis.
+### 0.5 Quality Control After Trimming
+```bash
+fastqc trimmed_reads/*.fastq.gz -o qc_trimmed/
+```
+### 0.6 Results (Representative Sample: ERR1797972)
+Post-trimming Basic Statistics
+*  Filename: ERR1797972_1_trim.fastq.gz
+*  Total Sequences: 23,711,726
+*  Total Bases: 2 Gbp
+*  Poor quality sequences: 0
+*  Sequence length: 50–100 bp
+*  GC content: 41%
+Quality Summary
+All bases show Phred scores ≥ Q36, consistently in the green quality range.
+No adapter contamination or low-quality tails detected after trimming.
+Other samples (ERR1797973, ERR1797974) showed similar results.
 
+
+
+The full reads preprocessing pipeline was successfully completed:
+FastQC before trimming
+Trimming with fastp (quality ≥ Q20, length ≥ 50 bp)
+FastQC after trimming
+All low-quality regions and adapters were removed. Clean reads passed quality control and are ready for alignment and downstream analysis.
 
 ## 1. Genome Assembly (Canu + PacBio)
 
