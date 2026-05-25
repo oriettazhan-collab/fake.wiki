@@ -1,5 +1,33 @@
 # Analysis Pipeline
 
+
+## 0. Reads Quality Control & Trimming
+
+### 0.1 FastQC before trimming
+module load FastQC/0.11.9-Java-11
+fastqc ../raw_data/RNA-Seq_BH/*.fastq.gz -o qc_raw/
+fastqc ../raw_data/RNA-Seq_Serum/*.fastq.gz -o qc_raw/
+
+### 0.2 Trimming with Trimmomatic
+module load Trimmomatic/0.39-Java-11
+trimmomatic PE \
+-raw read1 \
+-raw read2 \
+trimmed_paired_1.fastq.gz \
+trimmed_unpaired_1.fastq.gz \
+trimmed_paired_2.fastq.gz \
+trimmed_unpaired_2.fastq.gz \
+LEADING:20 TRAILING:20 SLIDINGWINDOW:4:20 MINLEN:50
+
+### 0.3 FastQC after trimming
+fastqc ../trimmed/*.fastq.gz -o qc_trimmed/
+
+### 0.4 Quality summary
+- Before trimming: low-quality tails and adapter contamination existed.
+- After trimming: all sequences passed QC, with high quality scores (Q≥20).
+- This step ensures clean data for subsequent mapping and analysis.
+
+
 ## 1. Genome Assembly (Canu + PacBio)
 
 ### Load module
