@@ -206,12 +206,34 @@ Filtering with a minimum Phred score of Q20 and minimum read length of 50 bp rem
 The quality-controlled RNA-seq reads were subsequently used for HISAT2 mapping against the assembled *E. faecium* E745 genome.
 
 ---
-<img width="425" height="300" alt="ERR1797972_before_per_base_quality" src="https://github.com/user-attachments/assets/7ffb5a6f-b8f0-459c-b832-572d99980a99" />
-<img width="425" height="300" alt="ERR1797972_after_per_base_quality" src="https://github.com/user-attachments/assets/15679fc5-8dcb-4990-abda-3f01ea122fe2" />
----
-<img width="400" height="300" alt="ERR1797972_before_adapter_content" src="https://github.com/user-attachments/assets/67620295-4018-48b7-827b-5715da74ab2e" />
-<img width="400" height="300" alt="ERR1797972_after_adapter_content" src="https://github.com/user-attachments/assets/2478fcfe-8763-49dd-a574-d833621e1c2f" />
 
+### Per-base sequence quality
+
+**Before → After**
+
+<img width="425" height="300" alt="ERR1797972_before_per_base_quality" src="https://github.com/user-attachments/assets/7ffb5a6f-b8f0-459c-b832-572d99980a99" />
+
+<br>
+
+<img width="425" height="300" alt="ERR1797972_after_per_base_quality" src="https://github.com/user-attachments/assets/15679fc5-8dcb-4990-abda-3f01ea122fe2" />
+
+The overall per-base sequence quality remained high after trimming, while lower-quality bases towards the 3' end were reduced.
+
+---
+
+### Adapter content
+
+**Before → After**
+
+<img width="425" height="300" alt="ERR1797972_before_adapter_content" src="https://github.com/user-attachments/assets/67620295-4018-48b7-827b-5715da74ab2e" />
+
+<br>
+
+<img width="425" height="300" alt="ERR1797972_after_adapter_content" src="https://github.com/user-attachments/assets/2478fcfe-8763-49dd-a574-d833621e1c2f" />
+
+Adapter contamination was strongly reduced after trimming. Illumina Universal Adapter content reached approximately 44% towards the 3' end before trimming, but only a small residual signal remained after trimming.
+
+---
 ## 5.2 RNA-seq Mapping (HISAT2)
 
 ### Build index
