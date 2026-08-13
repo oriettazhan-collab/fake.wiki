@@ -203,7 +203,7 @@ The comparison of FastQC results before and after trimming showed that preproces
 
 Filtering with a minimum Phred score of Q20 and minimum read length of 50 bp removed lower-quality sequence while retaining the majority of the reads. The increase in Q20 and Q30 rates after filtering further supports the improvement in read quality.
 
-The quality-controlled RNA-seq reads were subsequently used for HISAT2 mapping against the assembled *E. faecium* E745 genome.
+The FastQC comparison confirmed that trimming improved RNA-seq read quality. Trimmed RNA-seq reads were subsequently used for HISAT2 mapping against the assembled *E. faecium* E745 genome.
 
 ---
 
