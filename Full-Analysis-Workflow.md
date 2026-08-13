@@ -453,7 +453,7 @@ Gene information from the E745 GFF annotation was used to label selected strongl
 
 The complete R script used for DESeq2 analysis, PCA generation, volcano plotting and gene annotation is available in the GitHub repository:
 
-**[`code/DESeq2_analysis.R`](https://github.com/oriettazhan-collab/fake/blob/main/code/DESeq2_analysis.R)**
+**[[`code/DESeq2_analysis.R`](https://github.com/oriettazhan-collab/fake/blob/main/code/DESeq2_analysis.R)](https://github.com/oriettazhan-collab/fake/blob/main/code/07_differential_expression.R)**
 
 ### Main output files
 
