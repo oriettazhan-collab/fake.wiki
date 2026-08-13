@@ -213,7 +213,6 @@ The quality-controlled RNA-seq reads were subsequently used for HISAT2 mapping a
 
 <img width="425" height="300" alt="ERR1797972_before_per_base_quality" src="https://github.com/user-attachments/assets/7ffb5a6f-b8f0-459c-b832-572d99980a99" />
 
-<br>
 
 <img width="425" height="300" alt="ERR1797972_after_per_base_quality" src="https://github.com/user-attachments/assets/15679fc5-8dcb-4990-abda-3f01ea122fe2" />
 
@@ -227,7 +226,6 @@ The overall per-base sequence quality remained high after trimming, while lower-
 
 <img width="425" height="300" alt="ERR1797972_before_adapter_content" src="https://github.com/user-attachments/assets/67620295-4018-48b7-827b-5715da74ab2e" />
 
-<br>
 
 <img width="425" height="300" alt="ERR1797972_after_adapter_content" src="https://github.com/user-attachments/assets/2478fcfe-8763-49dd-a574-d833621e1c2f" />
 
