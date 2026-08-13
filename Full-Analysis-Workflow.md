@@ -49,7 +49,15 @@ quast -o quast_result E745.contigs.fasta
 
 ### Result
 
-- Excellent completeness, continuity, and quality.
+QUAST confirmed that the assembly is highly contiguous:
+
+- Number of contigs: 9
+- Total assembly length: 3.14 Mb
+- Largest contig: 2,763,566 bp
+- N50: 2,763,566 bp
+- L50: 1
+
+The large N50 and L50 of 1 indicate that most of the assembled genome is contained in one major contig.
 
 ---
 
@@ -198,6 +206,11 @@ Filtering with a minimum Phred score of Q20 and minimum read length of 50 bp rem
 The quality-controlled RNA-seq reads were subsequently used for HISAT2 mapping against the assembled *E. faecium* E745 genome.
 
 ---
+<img width="825" height="600" alt="ERR1797972_before_per_base_quality" src="https://github.com/user-attachments/assets/7ffb5a6f-b8f0-459c-b832-572d99980a99" />
+<img width="825" height="600" alt="ERR1797972_after_per_base_quality" src="https://github.com/user-attachments/assets/15679fc5-8dcb-4990-abda-3f01ea122fe2" />
+---
+<img width="800" height="600" alt="ERR1797972_before_adapter_content" src="https://github.com/user-attachments/assets/67620295-4018-48b7-827b-5715da74ab2e" />
+<img width="800" height="600" alt="ERR1797972_after_adapter_content" src="https://github.com/user-attachments/assets/2478fcfe-8763-49dd-a574-d833621e1c2f" />
 
 ## 5.2 RNA-seq Mapping (HISAT2)
 
@@ -618,7 +631,7 @@ cat("====================================\n")
 ### Output
 
 - `PCA_plot.pdf`
-- `Volcano_plot.pdf`
+- `Volcano_plot_publication.pdf`
 - `DESeq2_all_genes.txt`
 ---
 <img width="800" height="220" alt="pca" src="https://github.com/user-attachments/assets/54cc7e55-a023-4586-8135-926f5cdcb6e4" />
