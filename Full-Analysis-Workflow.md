@@ -170,6 +170,65 @@ The right synteny plot shows large inversions and rearrangements compared to the
 
 
 ---
+5.0 RNA‑seq Quality Control & Trimming
+module load FastQC/0.12.1-Java-17
+module load fastp
+
+# FastQC before trimming on raw RNA‑seq reads
+fastqc raw_data/RNA-Seq_BH/*.fastq.gz -o qc_raw/
+fastqc raw_data/RNA-Seq_Serum/*.fastq.gz -o qc_raw/
+
+# Directory Setup
+cd /home/zhanji/genome_analyses
+mkdir -p qc_raw
+mkdir -p trimmed_reads
+mkdir -p qc_trimmed
+
+# fastp trimming Q≥20, minimal read length 50 bp
+for f1 in raw_data/RNA-Seq_BH/*_1.fastq.gz; do
+    f2=${f1/_1.fastq.gz/_2.fastq.gz}
+    base=$(basename $f1 _1.fastq.gz)
+    fastp -i $f1 -I $f2 \
+    -o trimmed_reads/${base}_1_trim.fastq.gz \
+    -O trimmed_reads/${base}_2_trim.fastq.gz \
+    --qualified_quality_phred 20 \
+    --length_required 50
+done
+
+# FastQC after trimming on cleaned RNA‑seq reads
+fastqc trimmed_reads/*.fastq.gz -o qc_trimmed/
+
+Output directories
+qc_raw/: FastQC reports for raw untrimmed RNA‑seq reads
+trimmed_reads/: fastp filtered clean RNA‑seq paired‑end reads
+qc_trimmed/: FastQC reports for trimmed RNA‑seq reads
+
+Results (Representative Sample: ERR1797972)
+Observation before trimming:
+Raw RNA‑seq reads showed gradual per‑base quality drop towards the 3' end, with residual adapter sequences detected.
+
+Observation after trimming:
+Total Sequences: 23,711,726
+Total Bases: 2 Gbp
+Poor quality sequences: 0
+Sequence length: 50–100 bp
+GC content: 41%
+Quality Summary: All bases show Phred scores ≥ Q36, consistently within high‑quality green range. No adapter contamination or low‑quality tails remain after trimming.
+Other RNA‑seq samples ERR1797969, ERR1797970, ERR1797971, ERR1797973, ERR1797974 return comparable QC profiles.
+
+Figure caption: Basic statistics and per‑base quality plot for ERR1797972 after trimming, illustrating uniform high Phred scores across read length.
+
+Discussion
+Expected outcome:
+Trimming aims to remove sequencing adapters and low‑quality terminal bases, retaining high‑quality RNA‑seq reads ready for genome mapping.
+
+What I found:
+Side‑by‑side FastQC comparison shows clear quality improvement after filtering. Low‑quality 3' tails and adapter artefacts present in raw RNA‑seq reads are eliminated. GC‑content of 41% matches the *E. faecium* genome.
+
+Reason for observations:
+Illumina RNA‑seq data commonly exhibits 3'‑end quality decay and leftover adapters from library preparation. Q20 filtering and 50 bp length threshold successfully remove these sequencing artefacts.
+
+Following Zhang et al. (2017), high‑quality trimmed RNA‑seq reads are produced for downstream HISAT2 mapping and gene‑expression quantification.
 
 ## 5. RNA-seq Mapping (HISAT2)
 
