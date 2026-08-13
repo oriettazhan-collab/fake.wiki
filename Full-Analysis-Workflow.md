@@ -170,21 +170,26 @@ The right synteny plot shows large inversions and rearrangements compared to the
 
 
 ---
-5.0 RNA‑seq Quality Control & Trimming
+## 5.0 RNA‑seq Quality Control & Trimming
+```bash
 module load FastQC/0.12.1-Java-17
 module load fastp
+```
 
 # FastQC before trimming on raw RNA‑seq reads
 fastqc raw_data/RNA-Seq_BH/*.fastq.gz -o qc_raw/
 fastqc raw_data/RNA-Seq_Serum/*.fastq.gz -o qc_raw/
 
 # Directory Setup
+```bash
 cd /home/zhanji/genome_analyses
 mkdir -p qc_raw
 mkdir -p trimmed_reads
 mkdir -p qc_trimmed
+```
 
 # fastp trimming Q≥20, minimal read length 50 bp
+```bash
 for f1 in raw_data/RNA-Seq_BH/*_1.fastq.gz; do
     f2=${f1/_1.fastq.gz/_2.fastq.gz}
     base=$(basename $f1 _1.fastq.gz)
@@ -194,7 +199,7 @@ for f1 in raw_data/RNA-Seq_BH/*_1.fastq.gz; do
     --qualified_quality_phred 20 \
     --length_required 50
 done
-
+```
 # FastQC after trimming on cleaned RNA‑seq reads
 fastqc trimmed_reads/*.fastq.gz -o qc_trimmed/
 
