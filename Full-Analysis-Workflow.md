@@ -107,7 +107,7 @@ The right synteny plot shows large inversions and rearrangements compared to the
 
 
 ---
-## 5.0 RNA-seq Quality Control & Trimming
+## 5.1 RNA-seq Quality Control & Trimming
 
 ### FastQC before trimming
 
@@ -199,7 +199,7 @@ The quality-controlled RNA-seq reads were subsequently used for HISAT2 mapping a
 
 ---
 
-## 5. RNA-seq Mapping (HISAT2)
+## 5.2 RNA-seq Mapping (HISAT2)
 
 ### Build index
 
