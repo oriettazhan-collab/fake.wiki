@@ -1,71 +1,8 @@
 # Analysis Pipeline
+This workflow was used to re-analyse the genomic and transcriptomic data from Zhang et al. (2017). 
+The main analyses include genome assembly, assembly quality assessment, genome annotation, synteny comparison, RNA-seq quality control and preprocessing, RNA-seq mapping, read counting, and differential expression analysis.
 
-
-## 0. Reads Quality Control & Trimming
-
-### 0.1 FastQC before trimming
-```bash
-module load FastQC/0.12.1-Java-17
-module load fastp
-fastqc ../raw_data/RNA-Seq_BH/*.fastq.gz -o qc_raw/
-fastqc ../raw_data/RNA-Seq_Serum/*.fastq.gz -o qc_raw/
-```
-
-### 0.2 Directory Setup
-```bash
-# Navigate to project directory
-cd /home/zhanji/genome_analyses
-
-# Create output directories
-mkdir -p qc_raw
-mkdir -p trimmed_reads
-mkdir -p qc_trimmed
-```
-
-### 0.3 Quality Control Before Trimming
-```bash
-fastqc raw_data/RNA-Seq_BH/raw/*.fastq.gz -o qc_raw/
-```
-Output directory: qc_raw/
-
-### 0.4 Read Trimming with fastp
-```bash
-for f1 in raw_data/RNA-Seq_BH/raw/*_1.fastq.gz; do
-    f2=${f1/_1.fastq.gz/_2.fastq.gz}
-    base=$(basename $f1 _1.fastq.gz)
-    fastp -i $f1 -I $f2 \
-    -o trimmed_reads/${base}_1_trim.fastq.gz \
-    -O trimmed_reads/${base}_2_trim.fastq.gz \
-    --qualified_quality_phred 20 \
-    --length_required 50
-done
-```
-
-### 0.5 Quality Control After Trimming
-```bash
-fastqc trimmed_reads/*.fastq.gz -o qc_trimmed/
-```
-### 0.6 Results (Representative Sample: ERR1797972)
-Post-trimming Basic Statistics
-*  Filename: ERR1797972_1_trim.fastq.gz
-*  Total Sequences: 23,711,726
-*  Total Bases: 2 Gbp
-*  Poor quality sequences: 0
-*  Sequence length: 50–100 bp
-*  GC content: 41%
-Quality Summary
-All bases show Phred scores ≥ Q36, consistently in the green quality range.
-No adapter contamination or low-quality tails detected after trimming.
-Other samples (ERR1797973, ERR1797974) showed similar results.
-
-
-
-The full reads preprocessing pipeline was successfully completed:
-FastQC before trimming
-Trimming with fastp (quality ≥ Q20, length ≥ 50 bp)
-FastQC after trimming
-All low-quality regions and adapters were removed. Clean reads passed quality control and are ready for alignment and downstream analysis.
-
+The analyses and results are described step by step below.
 ## 1. Genome Assembly (Canu + PacBio)
 
 ### Load module
@@ -170,70 +107,97 @@ The right synteny plot shows large inversions and rearrangements compared to the
 
 
 ---
-## 5.0 RNA‑seq Quality Control & Trimming
+## 5.0 RNA-seq Quality Control & Trimming
+
+### FastQC before trimming
+
+FastQC was used to assess the quality of the raw paired-end RNA-seq reads before preprocessing.
+
 ```bash
 module load FastQC/0.12.1-Java-17
 module load fastp
-```
 
-# FastQC before trimming on raw RNA‑seq reads
-fastqc raw_data/RNA-Seq_BH/*.fastq.gz -o qc_raw/
-fastqc raw_data/RNA-Seq_Serum/*.fastq.gz -o qc_raw/
-
-# Directory Setup
-```bash
-cd /home/zhanji/genome_analyses
 mkdir -p qc_raw
 mkdir -p trimmed_reads
 mkdir -p qc_trimmed
+
+fastqc raw_data/RNA-Seq_BH/*.fastq.gz -o qc_raw/
+fastqc raw_data/RNA-Seq_Serum/*.fastq.gz -o qc_raw/
 ```
 
-# fastp trimming Q≥20, minimal read length 50 bp
+The raw FastQC reports were inspected for per-base sequence quality, sequence length distribution, GC content and adapter contamination.
+
+### Read trimming with fastp
+
+Low-quality bases and reads were filtered using fastp. A minimum Phred quality score of 20 and a minimum read length of 50 bp were used.
+
 ```bash
-for f1 in raw_data/RNA-Seq_BH/*_1.fastq.gz; do
-    f2=${f1/_1.fastq.gz/_2.fastq.gz}
-    base=$(basename $f1 _1.fastq.gz)
-    fastp -i $f1 -I $f2 \
-    -o trimmed_reads/${base}_1_trim.fastq.gz \
-    -O trimmed_reads/${base}_2_trim.fastq.gz \
-    --qualified_quality_phred 20 \
-    --length_required 50
+for condition in RNA-Seq_BH RNA-Seq_Serum; do
+    for f1 in raw_data/${condition}/*_1.fastq.gz; do
+        f2=${f1/_1.fastq.gz/_2.fastq.gz}
+        base=$(basename "$f1" _1.fastq.gz)
+
+        fastp \
+        -i "$f1" \
+        -I "$f2" \
+        -o trimmed_reads/${base}_1_trim.fastq.gz \
+        -O trimmed_reads/${base}_2_trim.fastq.gz \
+        --qualified_quality_phred 20 \
+        --length_required 50
+    done
 done
 ```
-# FastQC after trimming on cleaned RNA‑seq reads
+
+### FastQC after trimming
+
+FastQC was repeated on the trimmed reads to evaluate whether read quality improved after preprocessing.
+
+```bash
 fastqc trimmed_reads/*.fastq.gz -o qc_trimmed/
+```
 
-Output directories
-qc_raw/: FastQC reports for raw untrimmed RNA‑seq reads
-trimmed_reads/: fastp filtered clean RNA‑seq paired‑end reads
-qc_trimmed/: FastQC reports for trimmed RNA‑seq reads
+### Output directories
 
-Results (Representative Sample: ERR1797972)
-Observation before trimming:
-Raw RNA‑seq reads showed gradual per‑base quality drop towards the 3' end, with residual adapter sequences detected.
+- `qc_raw/`: FastQC reports before trimming
+- `trimmed_reads/`: trimmed paired-end RNA-seq reads
+- `qc_trimmed/`: FastQC reports after trimming
 
-Observation after trimming:
-Total Sequences: 23,711,726
-Total Bases: 2 Gbp
-Poor quality sequences: 0
-Sequence length: 50–100 bp
-GC content: 41%
-Quality Summary: All bases show Phred scores ≥ Q36, consistently within high‑quality green range. No adapter contamination or low‑quality tails remain after trimming.
-Other RNA‑seq samples ERR1797969, ERR1797970, ERR1797971, ERR1797973, ERR1797974 return comparable QC profiles.
+### Results – Before and After Trimming
 
-Figure caption: Basic statistics and per‑base quality plot for ERR1797972 after trimming, illustrating uniform high Phred scores across read length.
+Raw RNA-seq reads were generally of good quality, but the FastQC reports showed a gradual decrease in per-base sequence quality towards the 3' end of the reads.
 
-Discussion
-Expected outcome:
-Trimming aims to remove sequencing adapters and low‑quality terminal bases, retaining high‑quality RNA‑seq reads ready for genome mapping.
+After trimming, the retained reads showed improved overall sequence quality.
 
-What I found:
-Side‑by‑side FastQC comparison shows clear quality improvement after filtering. Low‑quality 3' tails and adapter artefacts present in raw RNA‑seq reads are eliminated. GC‑content of 41% matches the *E. faecium* genome.
+For a representative preprocessing result:
 
-Reason for observations:
-Illumina RNA‑seq data commonly exhibits 3'‑end quality decay and leftover adapters from library preparation. Q20 filtering and 50 bp length threshold successfully remove these sequencing artefacts.
+| Quality metric | Before trimming | After trimming |
+|---|---:|---:|
+| Total reads | 46,480,354 | 41,080,716 |
+| Q20 rate | 97.03% | 98.62% |
+| Q30 rate | 92.80% | 95.29% |
 
-Following Zhang et al. (2017), high‑quality trimmed RNA‑seq reads are produced for downstream HISAT2 mapping and gene‑expression quantification.
+The reduction in read number reflects removal of reads that did not meet the quality and length thresholds, while the increase in Q20 and Q30 demonstrates improved overall read quality.
+
+### Representative FastQC result: ERR1797972
+
+Post-trimming FastQC showed:
+
+- Total sequences: 23,711,726
+- Total bases: 2 Gbp
+- Poor quality sequences: 0
+- Sequence length: 50–100 bp
+- GC content: 41%
+- Per-base sequence quality remained within the high-quality range.
+
+### Discussion
+
+The comparison of FastQC results before and after trimming showed that preprocessing improved the quality of the RNA-seq reads.
+
+Filtering with a minimum Phred score of Q20 and minimum read length of 50 bp removed lower-quality sequence while retaining the majority of the reads. The increase in Q20 and Q30 rates after filtering further supports the improvement in read quality.
+
+The quality-controlled RNA-seq reads were subsequently used for HISAT2 mapping against the assembled *E. faecium* E745 genome.
+
+---
 
 ## 5. RNA-seq Mapping (HISAT2)
 
