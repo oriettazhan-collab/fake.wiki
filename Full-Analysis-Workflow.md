@@ -1,24 +1,30 @@
 # Analysis Pipeline
 
-This workflow was used to re-analyse the genomic and transcriptomic data from Zhang et al. (2017).
-
-The main analyses include genome assembly, assembly quality assessment, genome annotation, synteny comparison, RNA-seq quality control and preprocessing, RNA-seq mapping, read counting, differential expression analysis, and Tn-seq analysis.
-
-Detailed scripts and commands are provided in the `code` directory of the GitHub repository.
+This workflow was used to re-analyse the genomic and transcriptomic data from Zhang et al. (2017). The main analyses include genome assembly, assembly quality assessment, genome annotation, synteny comparison, RNA-seq quality control and preprocessing, RNA-seq mapping, read counting, differential expression analysis, and Tn-seq analysis.
 
 ---
 
-# 1. Genome Assembly
+# 1. Genome Assembly (Canu + PacBio)
 
 ## Methods
 
-PacBio reads were assembled using Canu. The expected genome size was set to 3.0 Mb. The assembly was performed using four threads.
+PacBio reads were assembled using Canu. The expected genome size was set to 3.0 Mb.
 
-**Code:** `code/01_genome_assembly.sh`
+```bash
+module load bioinfo-tools
+module load canu/2.2
+
+canu \
+-p E745 \
+-d 02_assembly/canu \
+genomeSize=3m \
+maxThreads=4 \
+-pacbio raw_data/PacBio/*.fastq.gz
+```
 
 ## Results
 
-The Canu assembly produced the following assembly statistics:
+The assembly produced the following statistics:
 
 | Metric | Result |
 |---|---:|
@@ -37,17 +43,24 @@ The Canu assembly produced a highly contiguous E745 genome. The N50 of 2.76 Mb a
 
 ---
 
-# 2. Assembly Quality Evaluation
+# 2. Assembly Quality Control (QUAST)
 
 ## Methods
 
-Assembly quality was evaluated using QUAST. The assembled `E745.contigs.fasta` file was analysed to obtain basic assembly statistics, including total assembly length, number of contigs, N50 and L50.
+Assembly quality was evaluated using QUAST to obtain basic statistics describing assembly size and contiguity.
 
-**Code:** `code/02_assembly_evaluation.sh`
+```bash
+module load bioinfo-tools
+module load quast
+
+quast.py \
+02_assembly/canu/E745.contigs.fasta \
+-o 02_assembly/quast
+```
 
 ## Results
 
-QUAST reported the following assembly statistics:
+QUAST reported:
 
 | Metric | Result |
 |---|---:|
@@ -57,25 +70,35 @@ QUAST reported the following assembly statistics:
 | N50 | 2,763,566 bp |
 | L50 | 1 |
 
-The largest contig accounts for a substantial proportion of the total 3.14 Mb assembly.
+The largest contig represents a substantial proportion of the complete 3.14 Mb assembly.
 
 ## Discussion
 
-The large N50 together with an L50 of 1 supports a highly contiguous assembly in which most of the genome is represented by one major contig.
+The large N50 and L50 of 1 indicate that most of the assembled genome is contained in one major contig, supporting a highly contiguous assembly.
 
 ---
 
-# 3. Genome Annotation
+# 3. Genome Annotation (Prokka)
 
 ## Methods
 
-The assembled E745 genome was annotated using Prokka. The resulting annotation was used to identify protein-coding sequences and RNA features and to provide genomic coordinates for downstream RNA-seq analysis.
+The assembled E745 genome was annotated using Prokka.
 
-**Code:** `code/03_genome_annotation.sh`
+```bash
+module load bioinfo-tools
+module load prokka
+
+prokka \
+--outdir 03_annotation/prokka \
+--prefix E745 \
+02_assembly/canu/E745.contigs.fasta
+```
+
+The resulting GFF annotation was also used for downstream RNA-seq read counting.
 
 ## Results
 
-The annotation identified:
+Prokka identified:
 
 | Feature | Number |
 |---|---:|
@@ -83,37 +106,63 @@ The annotation identified:
 | tRNA | 70 |
 | tmRNA | 1 |
 
-The main annotation file used for downstream analyses was `E745.gff`.
+The main annotation file used for downstream analysis was:
+
+`E745.gff`
 
 ## Discussion
 
-Prokka identified 3,118 protein-coding sequences and 70 tRNAs in the assembled E745 genome. The resulting annotation provided the gene coordinates and identifiers required for downstream read counting and differential expression analysis.
+The annotation identified 3,118 protein-coding sequences together with 70 tRNAs and one tmRNA.
+
+The resulting annotation provided the gene coordinates and identifiers required for downstream RNA-seq quantification.
 
 ---
 
-# 4. Synteny and Genome Comparison
+# 4. Synteny & Genome Comparison (MUMmer)
 
 ## Methods
 
 Genome structure was examined using MUMmer.
 
-Two comparisons were performed:
+First, the assembled E745 genome was aligned against itself to evaluate the overall structure of the assembly.
 
-1. Self-alignment of the assembled E745 genome.
-2. Alignment of the E745 assembly against an *E. faecium* reference genome.
+```bash
+module load bioinfo-tools
+module load MUMmer
 
-The resulting alignments were visualised using `mummerplot`.
+nucmer \
+--prefix=e745_self \
+02_assembly/canu/E745.contigs.fasta \
+02_assembly/canu/E745.contigs.fasta
 
-**Code:** `code/04_synteny.sh`
+mummerplot \
+--png \
+--prefix=e745_self \
+--layout \
+e745_self.delta
+```
+
+The E745 assembly was then compared with an *E. faecium* reference genome.
+
+```bash
+nucmer \
+--prefix=e745_vs_ef \
+reference_genome.fasta \
+02_assembly/canu/E745.contigs.fasta
+
+mummerplot \
+--png \
+--prefix=e745_vs_ef \
+--layout \
+e745_vs_ef.delta
+```
 
 ## Results
-
-### E745 self-alignment and reference comparison
 
 <img width="400" height="400" alt="e745_self" src="https://github.com/user-attachments/assets/b603dc26-a097-425e-8cff-6b9529f2209c" />
 <img width="400" height="400" alt="e745_vs_ef" src="https://github.com/user-attachments/assets/4f9ab563-c45e-4aa2-8510-4d864ddfd215" />
 
-**Observation:** The self-alignment plot is dominated by a clear diagonal pattern, whereas the comparison with the reference genome contains additional alignment patterns indicating differences in genome organisation.
+**Observation:** The E745 self-alignment is dominated by a clear diagonal pattern. In contrast, comparison with the reference genome shows additional alignment patterns and changes in orientation.
 
 The left self-alignment plot’s clean purple diagonal confirms that the E745 genome assembly is structurally sound and highly contiguous.
 
@@ -121,31 +170,62 @@ The right synteny plot shows large inversions and rearrangements compared with t
 
 ## Discussion
 
-The self-alignment result is consistent with the high contiguity indicated by the assembly statistics.
+The self-alignment is consistent with the high contiguity indicated by the assembly statistics.
 
-The reference comparison suggests that the E745 genome contains structural differences relative to the comparison genome, including possible large-scale rearrangements.
+The comparison against the reference genome suggests that E745 contains structural differences relative to the comparison strain, including possible large-scale rearrangements.
 
 ---
 
 # 5. RNA-seq Analysis
 
-## 5.1 RNA-seq Quality Control and Trimming
+## 5.1 RNA-seq Quality Control & Trimming
 
 ### Methods
 
-FastQC was used to evaluate the quality of the raw paired-end RNA-seq reads from the BHI and serum conditions.
+FastQC was first used to assess the quality of the raw paired-end RNA-seq reads from the BHI and serum conditions.
+
+```bash
+module load FastQC/0.12.1-Java-17
+module load fastp
+
+mkdir -p qc_raw
+mkdir -p trimmed_reads
+mkdir -p qc_trimmed
+
+fastqc raw_data/RNA-Seq_BH/*.fastq.gz -o qc_raw/
+fastqc raw_data/RNA-Seq_Serum/*.fastq.gz -o qc_raw/
+```
 
 The raw FastQC reports were inspected for per-base sequence quality, sequence length distribution, GC content and adapter contamination.
 
-Reads were subsequently processed using fastp. A minimum Phred quality threshold of Q20 and a minimum retained read length of 50 bp were applied.
+Low-quality bases and reads were then filtered using fastp. A minimum Phred quality score of 20 and a minimum read length of 50 bp were used.
 
-FastQC was then repeated after trimming to evaluate the effect of preprocessing.
+```bash
+for condition in RNA-Seq_BH RNA-Seq_Serum; do
+    for f1 in raw_data/${condition}/*_1.fastq.gz; do
+        f2=${f1/_1.fastq.gz/_2.fastq.gz}
+        base=$(basename "$f1" _1.fastq.gz)
 
-**Code:** `code/05_rnaseq_preprocessing.sh`
+        fastp \
+        -i "$f1" \
+        -I "$f2" \
+        -o trimmed_reads/${base}_1_trim.fastq.gz \
+        -O trimmed_reads/${base}_2_trim.fastq.gz \
+        --qualified_quality_phred 20 \
+        --length_required 50
+    done
+done
+```
+
+FastQC was repeated after preprocessing to evaluate the effect of trimming.
+
+```bash
+fastqc trimmed_reads/*.fastq.gz -o qc_trimmed/
+```
 
 ### Results
 
-#### Overall quality before and after trimming
+#### Before and after trimming
 
 | Quality metric | Before trimming | After trimming |
 |---|---:|---:|
@@ -153,19 +233,17 @@ FastQC was then repeated after trimming to evaluate the effect of preprocessing.
 | Q20 rate | 97.03% | 98.62% |
 | Q30 rate | 92.80% | 95.29% |
 
-The number of reads decreased from 46,480,354 to 41,080,716 after filtering, while both Q20 and Q30 rates increased.
+The number of retained reads decreased after filtering, while both Q20 and Q30 increased.
 
 For the representative sample ERR1797972, post-trimming FastQC reported:
 
-| Metric | Result |
-|---|---:|
-| Total sequences | 23,711,726 |
-| Total bases | 2 Gbp |
-| Poor quality sequences | 0 |
-| Sequence length | 50–100 bp |
-| GC content | 41% |
+- Total sequences: 23,711,726
+- Total bases: 2 Gbp
+- Poor quality sequences: 0
+- Sequence length: 50–100 bp
+- GC content: 41%
 
-#### Per-base sequence quality
+### Per-base sequence quality
 
 **Before → After**
 
@@ -173,11 +251,13 @@ For the representative sample ERR1797972, post-trimming FastQC reported:
 
 <img width="425" height="300" alt="ERR1797972_after_per_base_quality" src="https://github.com/user-attachments/assets/15679fc5-8dcb-4990-abda-3f01ea122fe2" />
 
-**Observation:** Per-base sequence quality was generally high before trimming, although quality gradually decreased towards the 3' end. The retained reads remained predominantly within the high-quality range after trimming.
+**Observation:** Per-base sequence quality was generally high in the raw reads, although quality gradually decreased towards the 3' end. The retained reads remained predominantly within the high-quality range after trimming.
 
 The overall per-base sequence quality remained high after trimming, while lower-quality bases towards the 3' end were reduced.
 
-#### Adapter content
+---
+
+### Adapter content
 
 **Before → After**
 
@@ -185,66 +265,148 @@ The overall per-base sequence quality remained high after trimming, while lower-
 
 <img width="425" height="300" alt="ERR1797972_after_adapter_content" src="https://github.com/user-attachments/assets/2478fcfe-8763-49dd-a574-d833621e1c2f" />
 
-**Observation:** Illumina Universal Adapter content increased strongly towards the 3' end of the raw reads and reached approximately 44%. After preprocessing, the corresponding signal was reduced to only a few percent.
+**Observation:** Illumina Universal Adapter content increased strongly towards the 3' end of the raw reads, reaching approximately 44%. After trimming, only a small residual adapter signal remained.
 
 Adapter contamination was strongly reduced after trimming. Illumina Universal Adapter content reached approximately 44% towards the 3' end before trimming, but only a small residual signal remained after trimming.
 
 ### Discussion
 
-The comparison between raw and trimmed reads demonstrates that preprocessing improved the RNA-seq dataset.
+The comparison of FastQC results before and after trimming showed that preprocessing improved the RNA-seq reads.
 
-Filtering removed reads that did not meet the quality and length thresholds while retaining the majority of the sequencing data. The Q20 rate increased from 97.03% to 98.62%, while the Q30 rate increased from 92.80% to 95.29%.
+The Q20 rate increased from 97.03% to 98.62% and the Q30 rate increased from 92.80% to 95.29%. The adapter-content comparison also shows a substantial reduction in adapter-associated sequence after trimming.
 
-The FastQC adapter-content plots provide particularly clear evidence of the effect of preprocessing, with a substantial reduction in adapter-associated sequence after trimming.
+The processed reads were therefore suitable for subsequent RNA-seq alignment.
 
 ---
 
-## 5.2 RNA-seq Mapping
+## 5.2 RNA-seq Mapping (HISAT2)
 
 ### Methods
 
-The assembled E745 genome was indexed using HISAT2. Trimmed paired-end RNA-seq reads from three BHI replicates and three serum replicates were aligned against the assembled genome.
+A HISAT2 index was first constructed from the assembled E745 genome.
 
-The resulting alignments were sorted and indexed using SAMtools.
+```bash
+module load bioinfo-tools
+module load HISAT2
 
-**Code:** `code/06_rnaseq_mapping.sh`
+hisat2-build \
+02_assembly/canu/E745.contigs.fasta \
+E745_index
+```
+
+Trimmed paired-end reads from the three BHI replicates were aligned against the assembled genome.
+
+```bash
+for sample in ERR1797972 ERR1797973 ERR1797974; do
+
+    hisat2 \
+    -x E745_index \
+    -1 raw_data/RNA-Seq_BH/trimmed/trim_paired_${sample}_pass_1.fastq.gz \
+    -2 raw_data/RNA-Seq_BH/trimmed/trim_paired_${sample}_pass_2.fastq.gz \
+    -S ${sample}.sam
+
+done
+```
+
+The three serum replicates were aligned in the same way.
+
+```bash
+for sample in ERR1797969 ERR1797970 ERR1797971; do
+
+    hisat2 \
+    -x E745_index \
+    -1 raw_data/RNA-Seq_Serum/trimmed/trim_paired_${sample}_pass_1.fastq.gz \
+    -2 raw_data/RNA-Seq_Serum/trimmed/trim_paired_${sample}_pass_2.fastq.gz \
+    -S ${sample}.sam
+
+done
+```
+
+The resulting SAM files were converted into sorted and indexed BAM files.
+
+```bash
+module load samtools
+
+for sample in \
+ERR1797969 ERR1797970 ERR1797971 \
+ERR1797972 ERR1797973 ERR1797974; do
+
+    samtools view -bS ${sample}.sam | \
+    samtools sort -o ${sample}.sorted.bam
+
+    samtools index ${sample}.sorted.bam
+
+done
+```
 
 ### Results
 
-The following alignment rates were obtained:
-
 | Condition | Replicate | Alignment rate |
 |---|---|---:|
-| BHI | Replicate 1 | 94.82% |
-| BHI | Replicate 2 | 95.96% |
-| BHI | Replicate 3 | 95.58% |
-| Serum | Replicate 1 | 95.96% |
-| Serum | Replicate 2 | 95.58% |
-| Serum | Replicate 3 | 93.92% |
+| BHI | 1 | 94.82% |
+| BHI | 2 | 95.96% |
+| BHI | 3 | 95.58% |
+| Serum | 1 | 95.96% |
+| Serum | 2 | 95.58% |
+| Serum | 3 | 93.92% |
+
+**Observation:** Alignment rates were consistently high across all six samples and ranged from 93.92% to 95.96%.
 
 All six RNA-seq samples achieved alignment rates above 93%.
 
 ### Discussion
 
-The consistently high alignment rates indicate that the RNA-seq reads mapped well against the assembled E745 genome.
+The consistently high alignment rates indicate that the RNA-seq reads mapped well to the assembled E745 genome.
 
-The similar mapping performance across BHI and serum replicates also indicates that there was no major condition-specific difference in overall mapping success.
+Mapping performance was also similar between the BHI and serum samples, with no major condition-specific difference in overall alignment success.
 
 ---
 
-# 6. Read Counting
+# 6. Read Counting (HTSeq-count)
 
 ## Methods
 
-Gene-level read counts were generated using HTSeq-count. Reads were assigned to CDS features in the Prokka-generated `E745.gff` annotation.
+Gene-level read counts were generated using HTSeq-count and the Prokka-generated GFF annotation.
 
-Counts from the three BHI and three serum samples were subsequently combined into a single count matrix for differential expression analysis.
+```bash
+module load bioinfo-tools
+module load htseq
 
-**Code:** `code/07_read_counting.sh`
+for sample in \
+ERR1797969 ERR1797970 ERR1797971 \
+ERR1797972 ERR1797973 ERR1797974; do
+
+    htseq-count \
+    -f bam \
+    -r pos \
+    -s no \
+    -t CDS \
+    -i ID \
+    ${sample}.sorted.bam \
+    03_annotation/prokka/E745.gff \
+    > ${sample}.counts.txt
+
+done
+```
+
+The individual count files were combined into a single matrix containing three BHI and three serum replicates.
+
+```bash
+paste \
+ERR1797972.counts.txt \
+ERR1797973.counts.txt \
+ERR1797974.counts.txt \
+ERR1797969.counts.txt \
+ERR1797970.counts.txt \
+ERR1797971.counts.txt \
+> combined_counts.txt
+```
+
+The final matrix was formatted for downstream analysis in R.
 
 ## Output
 
-The resulting matrix contained the following columns:
+The resulting count matrix contained:
 
 - Gene ID
 - BHI replicate 1
@@ -254,34 +416,51 @@ The resulting matrix contained the following columns:
 - Serum replicate 2
 - Serum replicate 3
 
-The final count matrix used for downstream analysis was:
+The final count matrix used for differential expression analysis was:
 
 `final_count_matrix_for_R.txt`
 
-This file is available in the GitHub repository.
+The file is also available in the GitHub repository.
 
 ---
 
-# 7. Differential Expression Analysis
+# 7. Differential Expression Analysis (DESeq2)
 
 ## Methods
 
-Differential gene expression between BHI and serum conditions was analysed using DESeq2 in R.
+Differential expression between the BHI and serum conditions was analysed using DESeq2 in R.
 
-The analysis used three biological replicates for each condition. The count matrix generated from HTSeq-count was used as input, and the experimental design was based on growth condition.
+Three biological replicates were included for each condition.
 
-The DESeq2 analysis produced normalised expression comparisons and statistical estimates for serum relative to BHI.
+The experimental design was:
 
-Genes were classified as significantly differentially expressed when:
+`condition = BHI / Serum`
+
+The DESeq2 comparison was:
+
+`Serum vs BHI`
+
+Genes were considered significantly differentially expressed when:
 
 - adjusted p-value < 0.05
 - |log2 fold change| > 1
 
-A PCA plot was generated to examine the overall relationship between samples, and a volcano plot was used to visualise the magnitude and statistical significance of differential expression.
+PCA was used to examine the overall relationship between samples, while a volcano plot was generated to visualise both the magnitude and statistical significance of differential expression.
 
-Gene annotations from the E745 GFF file were used to label selected strongly differentially expressed genes.
+Gene information from the E745 GFF annotation was used to label selected strongly differentially expressed genes.
 
-**Complete R code:** `code/08_differential_expression.R`
+### Analysis code
+
+The complete R script used for DESeq2 analysis, PCA generation, volcano plotting and gene annotation is available in the GitHub repository:
+
+**[`code/DESeq2_analysis.R`](https://github.com/oriettazhan-collab/fake/blob/main/code/DESeq2_analysis.R)**
+
+### Main output files
+
+- `PCA_plot.pdf`
+- `Volcano_plot_publication.pdf`
+- `DESeq2_all_genes.txt`
+- `Extreme_volcano_genes.txt`
 
 ## Results
 
@@ -289,38 +468,29 @@ Gene annotations from the E745 GFF file were used to label selected strongly dif
 
 <img width="800" height="220" alt="pca" src="https://github.com/user-attachments/assets/54cc7e55-a023-4586-8135-926f5cdcb6e4" />
 
-**Observation:** The BHI and serum samples occupy clearly separated positions in the PCA, showing that the overall expression profiles differ between the two growth conditions.
+**Observation:** The BHI and serum samples occupy clearly separated positions in the PCA, showing a strong difference between their overall expression profiles.
 
 There is a large difference in gene expression between the BHI and serum groups, with a clear separation of samples.
+
+---
 
 ### Volcano plot
 
 <img width="800" height="515" alt="VO" src="https://github.com/user-attachments/assets/b3d3a1ad-ace2-424a-a7ea-f35f16e57ce0" />
 
-**Observation:** The volcano plot contains significant genes on both sides of zero, indicating both increased and decreased expression in serum relative to BHI. Several of the strongly upregulated genes belong to nucleotide biosynthesis and carbohydrate transport pathways.
+**Observation:** Significant genes are present on both sides of the volcano plot, indicating both increased and decreased expression in serum relative to BHI. Several strongly upregulated genes are associated with nucleotide biosynthesis and carbohydrate transport.
 
 Red points are genes significantly upregulated in serum, including the pur operon (`purD`, `purH`, `purL`, `purC`, `purQ`, `purM`), pyrimidine synthesis genes (`pyrK_2`, `pyrF`, `pyrD`), and PTS sugar transporters (`manY_2`, `manZ_3`, `ptsL`).
 
-### Output files
-
-The main outputs from the analysis were:
-
-- `PCA_plot.pdf`
-- `Volcano_plot_publication.pdf`
-- `DESeq2_all_genes.txt`
-- `Extreme_volcano_genes.txt`
-
 ## Discussion
 
-The PCA shows a clear difference between the overall transcriptional profiles of bacteria grown in BHI and serum.
+The PCA demonstrates a clear difference between the overall transcriptional profiles of E745 grown in BHI and serum.
 
-The differential expression results indicate that growth in serum is associated with changes in genes involved in nucleotide biosynthesis and carbohydrate transport.
+The differential expression analysis further indicates that growth in serum is associated with changes in genes involved in nucleotide biosynthesis and carbohydrate transport.
 
 In particular, several genes involved in purine and pyrimidine biosynthesis and the PTS system showed increased expression in serum.
 
-These results provide evidence that *E. faecium* E745 changes its transcriptional programme in response to the serum environment.
-
-A detailed comparison of these results with Zhang et al. (2017) is presented separately in the discussion of the biological findings.
+These results indicate that *E. faecium* E745 changes its transcriptional programme in response to the serum environment.
 
 ---
 
@@ -330,11 +500,58 @@ A detailed comparison of these results with Zhang et al. (2017) is presented sep
 
 Tn-seq reads from BHI, serum and human serum conditions were aligned against the assembled E745 genome using Bowtie2.
 
-SAMtools was used to sort and index the resulting alignments.
+First, a Bowtie2 index was generated:
 
-Potential TA insertion sites were identified in the assembled genome, and read coverage at these positions was extracted to generate a Tn-seq count matrix.
+```bash
+module load bioinfo-tools
+module load bowtie2
 
-**Code:** `code/09_tnseq_analysis.sh`
+bowtie2-build \
+02_assembly/canu/E745.contigs.fasta \
+E745_tn_index
+```
+
+The Tn-seq reads were then aligned to the assembled genome.
+
+```bash
+bowtie2 \
+-x E745_tn_index \
+-U raw_data/Tn-Seq_BHI/*.fastq.gz \
+-S TnSeq_BHI.sam
+
+bowtie2 \
+-x E745_tn_index \
+-U raw_data/Tn-Seq_Serum/*.fastq.gz \
+-S TnSeq_Serum.sam
+
+bowtie2 \
+-x E745_tn_index \
+-U raw_data/Tn-Seq_HSerum/*.fastq.gz \
+-S TnSeq_HSerum.sam
+```
+
+The SAM files were converted into sorted and indexed BAM files.
+
+```bash
+for sample in TnSeq_BHI TnSeq_Serum TnSeq_HSerum; do
+
+    samtools view -bS ${sample}.sam | \
+    samtools sort -o ${sample}.sorted.bam
+
+    samtools index ${sample}.sorted.bam
+
+done
+```
+
+TA insertion sites were identified in the assembled genome, and read coverage at these sites was extracted to construct the final Tn-seq matrix.
+
+```bash
+samtools faidx 02_assembly/canu/E745.contigs.fasta
+
+# Identify TA sites and extract read coverage
+# Counts from the three conditions were subsequently
+# combined into the final Tn-seq matrix.
+```
 
 ## Results
 
@@ -346,26 +563,26 @@ Potential TA insertion sites were identified in the assembled genome, and read c
 | Serum | 1.07% |
 | Human serum | 1.28% |
 
-A final matrix containing insertion-site counts across the three conditions was generated:
+**Observation:** Mapping rates were low in all three Tn-seq conditions and were similar across BHI, serum and human serum.
+
+The final Tn-seq insertion-site matrix was saved as:
 
 `TN_SEQ_FINAL_MATRIX.txt`
 
-The matrix is available in the GitHub repository.
+## Discussion
 
-### Note
+The Tn-seq analysis provided an additional dataset describing transposon insertion patterns under the three growth conditions.
 
-The Tn-seq analysis was treated as an additional analysis and was not used as the primary basis for the RNA-seq differential expression results.
+Because this analysis was performed as an additional component of the project, the RNA-seq differential expression analysis remains the primary analysis used to investigate the transcriptional response to serum.
 
 ---
 
 # Summary
 
-The analysis workflow successfully reconstructed and characterised the *Enterococcus faecium* E745 genome and examined its transcriptional response to growth in serum.
+The PacBio assembly produced a 3.14 Mb *E. faecium* E745 genome containing nine contigs, with an N50 of 2.76 Mb and L50 of 1. Genome annotation identified 3,118 CDS features.
 
-The PacBio assembly produced a 3.14 Mb genome with an N50 of 2.76 Mb and L50 of 1. Genome annotation identified 3,118 CDS features.
+RNA-seq preprocessing improved Q20 and Q30 rates and strongly reduced adapter contamination. All six RNA-seq samples subsequently achieved alignment rates above 93%.
 
-RNA-seq quality control demonstrated improved read quality and strongly reduced adapter contamination after preprocessing. More than 93% of RNA-seq reads aligned to the assembled genome across all six samples.
+PCA showed a clear separation between bacteria grown in BHI and serum. Differential expression analysis identified changes in genes associated with nucleotide biosynthesis and carbohydrate transport, indicating a substantial transcriptional response to growth in serum.
 
-Differential expression analysis showed a clear separation between BHI and serum samples and identified changes in genes associated with nucleotide biosynthesis and carbohydrate transport.
-
-The biological interpretation of these findings and their relationship to the results reported by Zhang et al. (2017) are discussed separately.
+Further biological interpretation and comparison with the original Zhang et al. (2017) study are discussed separately.
