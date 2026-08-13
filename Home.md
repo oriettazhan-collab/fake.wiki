@@ -46,4 +46,4 @@ FastQC, Trimmomatic, Canu, SPAdes, QUAST, BUSCO, Prokka, BWA, SAMtools, HTSeq, D
 
 
 The link to turn:
-https://github.com/oriettazhan-collab/fake/wiki/Analysis-Pipeline
+https://github.com/oriettazhan-collab/fake/wiki/Full-Analysis-Workflow
