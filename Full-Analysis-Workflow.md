@@ -504,10 +504,9 @@ The complete R script used for DESeq2 analysis, PCA generation, volcano plotting
 
 <img width="800" height="220" alt="pca" src="https://github.com/user-attachments/assets/54cc7e55-a023-4586-8135-926f5cdcb6e4" />
 
-**Observation:** The BHI and serum samples occupy clearly separated positions in the PCA, showing a strong difference between their overall expression profiles.
+**Observation:** The BHI and serum samples are clearly separated along PC1. PC1 explains 98% of the total variance, while PC2 explains only 1%.
 
-There is a large difference in gene expression between the BHI and serum groups, with a clear separation of samples.
-
+The three BHI replicates cluster very closely together, showing little variation within the BHI group. The serum replicates also group together on PC1, although they show slightly more variation along PC2.
 ---
 
 ### Volcano plot
@@ -520,13 +519,15 @@ Red points are genes significantly upregulated in serum, including the pur opero
 
 ## Discussion
 
-The PCA demonstrates a clear difference between the overall transcriptional profiles of E745 grown in BHI and serum.
+The PCA shows that the main source of variation is the difference between growth in BHI and serum. PC1 explains 98% of the total variance and clearly separates the two conditions, while PC2 explains only 1% and mainly reflects smaller differences between replicates.
 
-The differential expression analysis further indicates that growth in serum is associated with changes in genes involved in nucleotide biosynthesis and carbohydrate transport.
+The BHI replicates are very tightly clustered, while the serum samples show slightly more variation along PC2. However, this within-group variation is much smaller than the difference between BHI and serum.
 
-In particular, several genes involved in purine and pyrimidine biosynthesis and the PTS system showed increased expression in serum.
+The differential expression analysis also shows changes in genes involved in nucleotide biosynthesis and carbohydrate transport. In particular, several purine and pyrimidine biosynthesis genes and PTS-related genes were upregulated in serum.
 
-These results indicate that *E. faecium* E745 changes its transcriptional programme in response to the serum environment.
+This agrees with Zhang et al. (2017), who also reported strong transcriptional changes between BHI and serum and found that purine biosynthesis genes such as `purD`, `purH` and `purL` were upregulated during growth in serum. :contentReference[oaicite:0]{index=0}
+
+Overall, my results show the same main biological response as the published study, although the exact statistical values are not expected to be identical.
 
 ---
 
