@@ -283,6 +283,8 @@ The processed reads were therefore suitable for subsequent RNA-seq alignment.
 
 ### Methods
 
+HISAT2 was selected because the input data were RNA-seq reads and HISAT2 is commonly used for RNA-seq alignment. I therefore considered it a suitable tool for mapping the RNA-seq reads against the assembled E745 genome.
+
 A HISAT2 index was first constructed from the assembled E745 genome.
 
 ```bash
@@ -359,6 +361,37 @@ All six RNA-seq samples achieved alignment rates above 93%.
 The consistently high alignment rates indicate that the RNA-seq reads mapped well to the assembled E745 genome.
 
 Mapping performance was also similar between the BHI and serum samples, with no major condition-specific difference in overall alignment success.
+
+---
+
+*As an additional validation, BWA, the aligner recommended in the course manual, was also tested on ERR1797972. The same assembled E745 genome was used as the reference.*
+
+```bash
+module load BWA/0.7.19-GCCcore-13.3.0
+module load SAMtools
+
+bwa index E745.contigs.fasta
+
+bwa mem -t 2 \
+E745.contigs.fasta \
+../../trimmed_reads/ERR1797972_1_trim.fastq.gz \
+../../trimmed_reads/ERR1797972_2_trim.fastq.gz | \
+samtools sort -@ 2 -o BWA_ERR1797972.bam
+
+samtools index BWA_ERR1797972.bam
+samtools flagstat BWA_ERR1797972.bam
+```
+
+*BWA validation result:*
+
+| Metric | Result |
+|---|---:|
+| Total reads | 47,454,828 |
+| Mapped reads | 46,347,945 (97.67%) |
+| Properly paired reads | 45,747,742 (96.47%) |
+| Singletons | 1,343 (0.00%) |
+
+*The BWA test also produced a high mapping rate (97.67%), supporting that the RNA-seq reads map well to the assembled E745 genome. The mapping percentages from HISAT2 and BWA should not be interpreted as a direct measure of which aligner is better, since the programs use different alignment and reporting rules.*
 
 ---
 
