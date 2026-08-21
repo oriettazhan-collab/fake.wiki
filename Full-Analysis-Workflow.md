@@ -41,6 +41,8 @@ The assembly consisted of nine contigs, with one major contig of approximately 2
 
 The Canu assembly produced a highly contiguous E745 genome. The N50 of 2.76 Mb and L50 of 1 indicate that most of the assembled genome is contained within one major contig.
 
+The paper reported a complete chromosome of 2,765,010 bp together with six plasmids. My largest contig was 2,763,566 bp, which is very close to the chromosome size reported in the paper. However, my assembly still contained 9 contigs and had a total size of 3.14 Mb, because my assembly was not completely closed like the published genome.
+
 ---
 
 # 2. Assembly Quality Control (QUAST)
@@ -114,8 +116,9 @@ The main annotation file used for downstream analysis was:
 
 The annotation identified 3,118 protein-coding sequences together with 70 tRNAs and one tmRNA.
 
-The resulting annotation provided the gene coordinates and identifiers required for downstream RNA-seq quantification.
+The paper reported 3,095 predicted coding sequences for E745. My result of 3,118 CDS is therefore very close, although not identical. The small difference may result from differences in the assembly and annotation workflow.
 
+The resulting annotation provided the gene coordinates and identifiers required for downstream RNA-seq quantification.
 ---
 
 # 4. Synteny & Genome Comparison (MUMmer)
