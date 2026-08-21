@@ -189,41 +189,50 @@ FastQC was first used to assess the quality of the raw paired-end RNA-seq reads 
 
 ```bash
 module load FastQC/0.12.1-Java-17
-module load fastp
+module load Trimmomatic
 
 mkdir -p qc_raw
-mkdir -p trimmed_reads
-mkdir -p qc_trimmed
+mkdir -p trimmed_reads_trimmomatic
+mkdir -p qc_trimmed_trimmomatic
 
 fastqc raw_data/RNA-Seq_BH/*.fastq.gz -o qc_raw/
 fastqc raw_data/RNA-Seq_Serum/*.fastq.gz -o qc_raw/
 ```
 
-The raw FastQC reports were inspected for per-base sequence quality, sequence length distribution, GC content and adapter contamination.
+The raw FastQC reports were inspected for per-base sequence quality and adapter contamination.
 
-Low-quality bases and reads were then filtered using fastp. A minimum Phred quality score of 20 and a minimum read length of 50 bp were used.
+Reads were then trimmed using Trimmomatic. Low-quality bases were removed from both ends, a sliding-window quality filter was applied, and very short reads were discarded.
 
 ```bash
 for condition in RNA-Seq_BH RNA-Seq_Serum; do
     for f1 in raw_data/${condition}/*_1.fastq.gz; do
+
         f2=${f1/_1.fastq.gz/_2.fastq.gz}
         base=$(basename "$f1" _1.fastq.gz)
 
-        fastp \
-        -i "$f1" \
-        -I "$f2" \
-        -o trimmed_reads/${base}_1_trim.fastq.gz \
-        -O trimmed_reads/${base}_2_trim.fastq.gz \
-        --qualified_quality_phred 20 \
-        --length_required 50
+        trimmomatic PE \
+        -threads 2 \
+        "$f1" "$f2" \
+        trimmed_reads_trimmomatic/${base}_1_paired.fastq.gz \
+        trimmed_reads_trimmomatic/${base}_1_unpaired.fastq.gz \
+        trimmed_reads_trimmomatic/${base}_2_paired.fastq.gz \
+        trimmed_reads_trimmomatic/${base}_2_unpaired.fastq.gz \
+        LEADING:20 \
+        TRAILING:20 \
+        SLIDINGWINDOW:4:20 \
+        MINLEN:50
     done
 done
 ```
 
-FastQC was repeated after preprocessing to evaluate the effect of trimming.
+The parameters were chosen to remove low-quality sequence while keeping reads of sufficient length for downstream mapping.
+
+FastQC was repeated on the paired trimmed reads after preprocessing.
 
 ```bash
-fastqc trimmed_reads/*.fastq.gz -o qc_trimmed/
+fastqc \
+trimmed_reads_trimmomatic/*_paired.fastq.gz \
+-o qc_trimmed_trimmomatic/
 ```
 
 ### Results
